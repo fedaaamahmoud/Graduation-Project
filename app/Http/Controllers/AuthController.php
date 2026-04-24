@@ -68,26 +68,31 @@ class AuthController extends Controller
     // ================= Login =================
     public function login(Request $request)
     {
-        $credentials = $request->only('email', 'password');
+    $credentials = $request->only('email', 'password');
 
-        if (!$token = Auth::attempt($credentials)) {
-            return ResponseHelper::unauthorized('Invalid email or password');
-        }
-
-        $user = Auth::user();
-
-        return ResponseHelper::success([
-            'accessToken'  => $token,
-            'refreshToken' => JWTAuth::fromUser($user),
-            'user'         => [
-                'id'       => $user->id,
-                'fullName' => $user->fullName,
-                'email'    => $user->email,
-                'gender'   => $user->gender ?? null,
-                'age'      => $user->age ?? null,
-            ]
-        ], 'User logged in successfully');
+    if (!$token = Auth::attempt($credentials)) {
+        return ResponseHelper::unauthorized('Invalid email or password');
     }
+    /** @var \App\Models\User $user */
+    $user = Auth::user();
+
+    //  حفظ الـ device token
+    if ($request->filled('deviceToken')) {
+    $user->fcm_token = $request->deviceToken;
+    $user->save();
+   }  
+    return ResponseHelper::success([
+        'accessToken'  => $token,
+        'refreshToken' => JWTAuth::fromUser($user),
+        'user'         => [
+            'id'       => $user->id,
+            'fullName' => $user->fullName,
+            'email'    => $user->email,
+            'gender'   => $user->gender ?? null,
+            'age'      => $user->age ?? null,
+        ]
+    ], 'User logged in successfully');
+   }
 
     // ================= Forgot Password =================
     public function forgotPassword(Request $request)

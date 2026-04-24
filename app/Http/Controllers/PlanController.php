@@ -7,6 +7,8 @@ use App\Services\AiPlanService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use App\Helpers\ResponseHelper;
+use App\Events\MealReminder;
+
 
 class PlanController extends Controller
 {
@@ -14,39 +16,59 @@ class PlanController extends Controller
         GENERATE FULL PLAN (AI)
     ========================= */
     public function generatePlan(AiPlanService $aiService)
-    {
-        try {
-            $user = Auth::user();
+   {
+    try {
+        $user = Auth::user();
 
-            if (!$user) {
-                return ResponseHelper::unauthorized('User not authenticated');
-            }
+        if (!$user) {
+            return ResponseHelper::unauthorized('User not authenticated');
+        }
+        if (!$user->workout_frequency || !$user->goal || !$user->activity_level) {
+            return ResponseHelper::error('Please complete onboarding first');
+        }
 
-            $planData = $aiService->generatePlan($user);
+        //  Generate from AI
+        $planData = $aiService->generatePlan($user);
 
-            $plan = UserPlan::updateOrCreate(
-                ['user_id' => $user->id],
-                [
-                    'workout_split' => $planData['workout']['workout_day_name'] ?? '',
-                    'breakfast' => $planData['nutrition']['breakfast'] ?? [],
-                    'lunch' => $planData['nutrition']['lunch'] ?? [],
-                    'dinner' => $planData['nutrition']['dinner'] ?? [],
-                    'snack' => $planData['nutrition']['snack'] ?? null,
-                    'coach_motivation' => $planData['coach_motivation'] ?? '',
-                    'full_response' => $planData,
-                ]
+        //  امسحي القديم علشان نضمن بلان جديدة
+        /** @var \App\Models\User $user */
+        UserPlan::where('user_id', $user->id)->delete();
+
+        //  خزني البلان الجديدة
+        $plan = UserPlan::create([
+            'user_id' => $user->id,
+            'workout_split' => $planData['workout']['workout_day_name'] ?? '',
+            'breakfast' => $planData['nutrition']['breakfast'] ?? [],
+            'lunch' => $planData['nutrition']['lunch'] ?? [],
+            'dinner' => $planData['nutrition']['dinner'] ?? [],
+            'snack' => $planData['nutrition']['snack'] ?? null,
+            'coach_motivation' => $planData['coach_motivation'] ?? '',
+            'full_response' => $planData,
+        ]);
+        //  خزنيها في users (اختياري)
+        $user->update([
+            'generated_plan' => json_encode($planData)
+        ]);
+
+        //  Notification الكوتش
+        app(\App\Http\Controllers\FirebaseNotificationController::class)
+            ->sendCustomNotification(
+                $user->id,
+                'Your Coach ',
+                $planData['coach_motivation'] ?? 'Stay consistent and keep going!'
             );
 
-            return ResponseHelper::created([
-                'workout' => $planData['workout'] ?? [],
-                'nutrition' => $planData['nutrition'] ?? [],
-            ]);
+        return ResponseHelper::created([
+            'workout' => $planData['workout'] ?? [],
+            'nutrition' => $planData['nutrition'] ?? [],
+            'coach_motivation' => $planData['coach_motivation'] ?? ''
+        ]);
 
-        } catch (\Exception $e) {
-            Log::error('Generate plan error', ['error' => $e->getMessage()]);
-            return ResponseHelper::error($e->getMessage(), 500);
-        }
+    } catch (\Exception $e) {
+        Log::error('Generate plan error', ['error' => $e->getMessage()]);
+        return ResponseHelper::error($e->getMessage(), 500);
     }
+   }
 
     /* =========================
         WORKOUT PLAN (JSON BASED)
@@ -61,7 +83,7 @@ class PlanController extends Controller
                 return ResponseHelper::unauthorized('User not authenticated');
             }
 
-            $plan = UserPlan::where('user_id', $user->id)->first();
+            $plan = UserPlan::where('user_id', $user->id)->latest()->first();
 
             if (!$plan) {
                 return ResponseHelper::notFound('No plan found');
@@ -99,7 +121,7 @@ class PlanController extends Controller
                 return ResponseHelper::unauthorized('User not authenticated');
             }
 
-            $plan = UserPlan::where('user_id', $user->id)->first();
+            $plan = UserPlan::where('user_id', $user->id)->latest()->first();
 
             if (!$plan) {
                 return ResponseHelper::notFound('No plan found');
@@ -115,6 +137,41 @@ class PlanController extends Controller
         } catch (\Exception $e) {
             return ResponseHelper::error($e->getMessage(), 500);
         }
+    }
+
+    public function myPlan()
+   {
+    try {
+        $user = Auth::user();
+
+        if (!$user) {
+            return ResponseHelper::unauthorized('User not authenticated');
+        }
+        // نجيب آخر بلان اتعملت
+        $plan = UserPlan::where('user_id', $user->id)
+            ->latest()
+            ->first();
+
+        if (!$plan) {
+            return ResponseHelper::notFound('No plan found, please generate one first');
+        }
+        return ResponseHelper::success([
+            'workout' => [
+                'workout_day_name' => $plan->workout_split
+            ],
+            'nutrition' => [
+                'breakfast' => $plan->breakfast,
+                'lunch' => $plan->lunch,
+                'dinner' => $plan->dinner,
+                'snack' => $plan->snack,
+            ],
+            'coach_motivation' => $plan->coach_motivation,
+        ]);
+
+    } catch (\Exception $e) {
+        Log::error('My plan error', ['error' => $e->getMessage()]);
+        return ResponseHelper::error($e->getMessage(), 500);
+    }
     }
 
     /* =========================
@@ -167,4 +224,32 @@ class PlanController extends Controller
 
         return json_decode(file_get_contents($path), true);
     }
+
+    public function sendMealReminder()
+    {
+    $user = Auth::user();
+
+    if (!$user) {
+        return ResponseHelper::unauthorized('User not authenticated');
+    }
+
+    app(FirebaseNotificationController::class)
+        ->sendToUser($user->id, 'nutrition');
+
+    return ResponseHelper::success(null, 'Meal reminder sent');
+   }
+
+   public function testNotification($type)
+   {
+    $user = Auth::user();
+
+    if (!$user) {
+        return ResponseHelper::unauthorized('User not authenticated');
+    }
+
+    app(FirebaseNotificationController::class)
+        ->sendToUser($user->id, $type);
+
+    return ResponseHelper::success(null, "Notification sent: $type");
+   }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Helpers\ResponseHelper;
+use App\Models\User;
 
 class FirebaseNotificationController extends Controller
 {
@@ -57,46 +58,123 @@ class FirebaseNotificationController extends Controller
     }
 
     public function send(Request $request)
-    {
-        $request->validate([
-            'token' => 'required',
-            'title' => 'required',
-            'body'  => 'required',
-        ]);
+   {
+    $request->validate([
+        'token' => 'required',
+        'title' => 'required',
+        'body'  => 'required',
+    ]);
 
-        $accessToken = $this->getAccessToken();
+    $accessToken = $this->getAccessToken();
 
-        $projectId = json_decode(file_get_contents(storage_path('app/firebase.json')), true)['project_id'];
+    $firebase = json_decode(file_get_contents(storage_path('app/firebase.json')), true);
+    $projectId = $firebase['project_id'];
 
-        $url = "https://fcm.googleapis.com/v1/projects/{$projectId}/messages:send";
+    $url = "https://fcm.googleapis.com/v1/projects/{$projectId}/messages:send";
 
-        $data = [
-            "message" => [
-                "token" => $request->token,
-                "notification" => [
-                    "title" => $request->title,
-                    "body"  => $request->body
-                ]
+    $data = [
+        "message" => [
+            "token" => $request->token,
+            "notification" => [
+                "title" => $request->title,
+                "body"  => $request->body
+            ],
+            "data" => [
+                "type" => $request->type ?? "general",
+                "user_id" => (string) ($request->user_id ?? '')
             ]
-        ];
+        ]
+    ];
 
-        $headers = [
-            "Authorization: Bearer " . $accessToken,
-            "Content-Type: application/json"
-        ];
+    $headers = [
+        "Authorization: Bearer " . $accessToken,
+        "Content-Type: application/json"
+    ];
 
-        $ch = curl_init();
-        curl_setopt($ch, CURLOPT_URL, $url);
-        curl_setopt($ch, CURLOPT_POST, true);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
+    $ch = curl_init();
+    curl_setopt($ch, CURLOPT_URL, $url);
+    curl_setopt($ch, CURLOPT_POST, true);
+    curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
 
-        $response = curl_exec($ch);
+    $response = curl_exec($ch);
+    $responseData = json_decode($response, true);
 
-        return ResponseHelper::success(
-            json_decode($response, true),
-            'Notification sent successfully'
-        );
+    // لو فيه error من Firebase
+    if (isset($responseData['error'])) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Firebase error',
+            'error'   => $responseData['error']
+        ], 400);
+    }
+
+    return ResponseHelper::success(
+        $responseData,
+        'Notification sent successfully'
+    );
+   }
+
+    public function sendToUser($userId, $type = 'general')
+    {
+    $user = User::find($userId);
+
+    if (!$user || !$user->fcm_token) {
+        return response()->json([
+            'success' => false,
+            'message' => 'User not found or no device token'
+        ]);
+    }
+
+    //  تحديد الرسالة حسب النوع
+    $title = match($type) {
+        'nutrition' => 'Meal Time ',
+        'water' => 'Drink Water ',
+        'sleep' => 'Sleep Time ',
+        'workout' => 'Workout Done ',
+        default => 'Hello'
+    };
+
+    $body = match($type) {
+        'nutrition' => 'Time for your meal!',
+        'water' => 'Don’t forget to drink water',
+        'sleep' => 'Get enough sleep for better health',
+        'workout' => 'Great job!',
+        default => 'دي نوتيفيكيشن مخصوص ليك'
+    };
+
+    //  إنشاء request
+    $request = new Request([
+        'token'   => $user->fcm_token,
+        'title'   => $title,
+        'body'    => $body,
+        'type'    => $type,
+        'user_id' => $user->id
+    ]);
+
+    return $this->send($request);
+   }
+
+   public function sendCustomNotification($userId, $title, $body)
+  {
+    $user = User::find($userId);
+
+    if (!$user || !$user->fcm_token) {
+        return response()->json([
+            'success' => false,
+            'message' => 'User not found or no device token'
+        ]);
+    }
+
+    $request = new Request([
+        'token'   => $user->fcm_token,
+        'title'   => $title,
+        'body'    => $body,
+        'type'    => 'coach',
+        'user_id' => $user->id
+    ]);
+
+    return $this->send($request);
     }
 }

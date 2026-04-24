@@ -16,33 +16,34 @@ class AiPlanService
     ========================= */
     public function generatePlan(User $user): array
     {
-        return $this->post('/generate-plan', $this->buildPayload($user));
-    }
+        return $this->post('/generate-plan', $this->buildPayload($user)); 
+}
 
     /* =========================
         CORE REQUEST
     ========================= */
     private function post(string $endpoint, array $payload): array
     {
-        Log::info('AI Request', [
-            'url' => self::BASE_URL . $endpoint,
-            'payload' => $payload
+    Log::info('AI Request', [
+        'url' => self::BASE_URL . $endpoint,
+        'payload' => $payload
+    ]);
+
+    $response = Http::timeout(self::TIMEOUT)
+        ->retry(2, 100)
+        ->post(self::BASE_URL . $endpoint, $payload);
+
+    if (!$response->successful()) {
+        Log::error('AI Error', [
+            'status' => $response->status(),
+            'body' => $response->body(),
         ]);
 
-        $response = Http::timeout(self::TIMEOUT)
-            ->retry(2, 100)
-            ->post(self::BASE_URL . $endpoint, $payload);
+        throw new \Exception('AI service failed');
+    }
 
-        if (!$response->successful()) {
-            Log::error('AI Error', [
-                'status' => $response->status(),
-                'body' => $response->body(),
-            ]);
-
-            throw new \Exception('AI service failed');
-        }
-
-        return $response->json();
+    $data = $response->json();
+    return $data['data'] ?? $data;
     }
 
     /* =========================
@@ -58,7 +59,9 @@ class AiPlanService
         'goal' => $this->normalizeGoal($user->goal ?? 'Keep Fit'),
         'gender' => $user->gender ?? 'male',
 
-        'num_day_workout' => $user->workout_frequency ?? '3 Times a week',
+        'num_day_workout' => is_string($user->workout_frequency)
+        ? $user->workout_frequency
+        :'3-4 Times a week',
 
         'activity_level' => $user->activity_level ?? 'Moderately active',
 

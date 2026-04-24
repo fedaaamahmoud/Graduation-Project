@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Services\ExerciseService;
 use Illuminate\Http\JsonResponse;
 use App\Helpers\ResponseHelper;
+use App\Events\WorkoutCompleted;
+use Illuminate\Support\Facades\Auth;
 
 class ExerciseController extends Controller
 {
@@ -65,5 +67,20 @@ class ExerciseController extends Controller
         }
 
         return ResponseHelper::success($exercise);
+    }
+
+    public function completeExercise($id)
+    {
+    $user = Auth::user();
+
+    if (!$user) {
+        return ResponseHelper::unauthorized('User not authenticated');
+    }
+
+    //  ابعتي notification مباشرة
+    app(FirebaseNotificationController::class)
+        ->sendToUser($user->id, 'workout');
+
+    return ResponseHelper::success(null, 'Exercise completed');
     }
 }

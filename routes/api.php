@@ -9,7 +9,6 @@ use App\Http\Controllers\ChatBotController;
 use App\Http\Controllers\ExerciseController;
 use App\Http\Controllers\FirebaseNotificationController;
 
-
 /*
 |--------------------------------------------------------------------------
 | Public Routes
@@ -25,12 +24,15 @@ Route::post('/refresh-token', [AuthController::class, 'refreshToken']);
 Route::post('/logout', [AuthController::class, 'logout']);
 Route::post('/chatbot', [ChatBotController::class, 'chat']);
 Route::post('/send-notification', [FirebaseNotificationController::class, 'send']);
+Route::get('/notify-user/{id}', [FirebaseNotificationController::class, 'sendToUser']);
+
 
 // ================= Exercise/Workout Plans =================
 Route::get('/categories', [ExerciseController::class, 'getCategories']);
 Route::get('/categories/{plan_name}', [ExerciseController::class, 'getCategory']);
 Route::get('/categories/{plan_name}/exercises', [ExerciseController::class, 'getAllExercises']);
 Route::get('/categories/{plan_name}/exercises/{id}', [ExerciseController::class, 'getExercise']);
+Route::post('/complete-exercise/{id}', [ExerciseController::class, 'completeExercise']);
 
 /*
 |--------------------------------------------------------------------------
@@ -52,7 +54,6 @@ Route::middleware('auth:api')->group(function () {
     Route::post('/onboarding/save-answer', [OnboardingController::class, 'saveAnswer']);
 
 
-
     // ================= Plan =================
    
     Route::middleware('auth:api')->group(function () {
@@ -60,8 +61,9 @@ Route::middleware('auth:api')->group(function () {
     Route::get('/workout-plan', [PlanController::class, 'workoutPlan']);
     Route::get('/nutrition-plan', [PlanController::class, 'nutritionPlan']);
     Route::get('/my-plan', [PlanController::class, 'myPlan']);
+    Route::post('/meal-reminder', [PlanController::class, 'sendMealReminder']);
+    Route::get('/test-notification/{type}', [PlanController::class, 'testNotification']);
 });
-
 
 });
 

@@ -34,6 +34,7 @@ class OnboardingController extends Controller
                 'data'    => $validated
             ]);
 
+            /** @var \App\Models\User $user */
             $user->update([
                 'gender' => $validated['gender'],
                 'age'    => $validated['age'],
@@ -41,6 +42,7 @@ class OnboardingController extends Controller
                 'weight' => $validated['weight'],
             ]);
 
+            /** @var \App\Models\User $user */
             $user->update(['onboarding_completed' => true]);
 
             Log::info('Onboarding General completed successfully', ['user_id' => $user->id]);
@@ -131,7 +133,11 @@ class OnboardingController extends Controller
                 ],
             ]);
 
-            $user->update($validated);
+            /** @var \App\Models\User $user */
+            $user->update([
+            ...$validated,
+            'workout_frequency' => $validated['num_day_workout'],
+        ]);
 
             Log::info('Onboarding Fitness completed', [
                 'user_id'    => $user->id,
@@ -174,7 +180,9 @@ class OnboardingController extends Controller
                 'fav_food'          => 'nullable|string|max:500',
             ]);
 
+            /** @var \App\Models\User $user */
             $user->update($validated);
+            /** @var \App\Models\User $user */
             $user->update(['profile_completed' => true]);
 
             Log::info('Onboarding Nutrition completed', ['user_id' => $user->id]);
