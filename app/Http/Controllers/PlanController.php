@@ -15,7 +15,7 @@ class PlanController extends Controller
     /* =========================
         GENERATE FULL PLAN (AI)
     ========================= */
-    public function generatePlan(AiPlanService $aiService)
+   public function generatePlan(AiPlanService $aiService)
    {
     try {
         $user = Auth::user();
@@ -23,18 +23,18 @@ class PlanController extends Controller
         if (!$user) {
             return ResponseHelper::unauthorized('User not authenticated');
         }
+
         if (!$user->workout_frequency || !$user->goal || !$user->activity_level) {
             return ResponseHelper::error('Please complete onboarding first');
         }
 
-        //  Generate from AI
+        // Generate from AI
         $planData = $aiService->generatePlan($user);
 
-        //  امسحي القديم علشان نضمن بلان جديدة
-        /** @var \App\Models\User $user */
+        // امسحي القديم
         UserPlan::where('user_id', $user->id)->delete();
 
-        //  خزني البلان الجديدة
+        // خزني الجديد ( من AI مباشرة)
         $plan = UserPlan::create([
             'user_id' => $user->id,
             'workout_split' => $planData['workout']['workout_day_name'] ?? '',
@@ -45,27 +45,32 @@ class PlanController extends Controller
             'coach_motivation' => $planData['coach_motivation'] ?? '',
             'full_response' => $planData,
         ]);
-        //  خزنيها في users (اختياري)
+
+       /** @var \App\Models\User $user */
         $user->update([
             'generated_plan' => json_encode($planData)
         ]);
 
-        //  Notification الكوتش
+        // Notification
         app(\App\Http\Controllers\FirebaseNotificationController::class)
             ->sendCustomNotification(
                 $user->id,
-                'Your Coach ',
-                $planData['coach_motivation'] ?? 'Stay consistent and keep going!'
+                'LYVRA Coach 💬',
+                $planData['coach_motivation'] ?? 'Stay consistent 💪'
             );
 
+        //  رجّعي نفس كلام الـ AI للفلاتر
         return ResponseHelper::created([
-            'workout' => $planData['workout'] ?? [],
+            'workout' => [
+                'workout_day_name' => $planData['workout']['workout_day_name'] ?? ''
+            ],
             'nutrition' => $planData['nutrition'] ?? [],
             'coach_motivation' => $planData['coach_motivation'] ?? ''
         ]);
 
     } catch (\Exception $e) {
         Log::error('Generate plan error', ['error' => $e->getMessage()]);
+
         return ResponseHelper::error($e->getMessage(), 500);
     }
    }
@@ -74,39 +79,44 @@ class PlanController extends Controller
         WORKOUT PLAN (JSON BASED)
     ========================= */
     public function workoutPlan()
-    {
-        try {
+   {
+    try {
+        $user = Auth::user();
 
-            $user = Auth::user();
-
-            if (!$user) {
-                return ResponseHelper::unauthorized('User not authenticated');
-            }
-
-            $plan = UserPlan::where('user_id', $user->id)->latest()->first();
-
-            if (!$plan) {
-                return ResponseHelper::notFound('No plan found');
-            }
-
-            $key = $this->mapWorkoutToPlan(
-                $plan->workout_split,
-                $user->workout_frequency
-            );
-
-            $plans = $this->getWorkoutPlans();
-
-            $selectedPlan = $plans[$key] ?? $plans['full-body'];
-
-            return ResponseHelper::success([
-                'plan_name' => $plan->workout_split,
-                'days' => $selectedPlan['days'] ?? []
-            ]);
-
-        } catch (\Exception $e) {
-            return ResponseHelper::error($e->getMessage(), 500);
+        if (!$user) {
+            return ResponseHelper::unauthorized('User not authenticated');
         }
+
+        $plan = UserPlan::where('user_id', $user->id)->latest()->first();
+
+        if (!$plan) {
+            return ResponseHelper::notFound('No plan found');
+        }
+
+        //  بدل map
+        $key = strtolower($plan->workout_split);
+
+        //  نحول الاسم لـ key
+        $key = match (true) {
+            str_contains($key, 'upper') => 'upper-lower',
+            str_contains($key, 'ppl') => 'ppl',
+            str_contains($key, 'bro') => 'bro-split',
+            str_contains($key, 'arnold') => 'arnold',
+            default => 'full-body',
+        };
+
+        $plans = $this->getWorkoutPlans();
+        $selectedPlan = $plans[$key] ?? $plans['full-body'];
+
+        return ResponseHelper::success([
+            'plan_name' => $plan->workout_split,
+            'days' => $selectedPlan['days'] ?? []
+        ]);
+
+    } catch (\Exception $e) {
+        return ResponseHelper::error($e->getMessage(), 500);
     }
+   }
 
     /* =========================
         NUTRITION
@@ -177,28 +187,27 @@ class PlanController extends Controller
     /* =========================
         MAP LOGIC (IMPORTANT FIX)
     ========================= */
-    private function mapWorkoutToPlan($split, $frequency)
-    {
-        $split = strtolower($split ?? '');
-        $frequency = strtolower($frequency ?? '');
 
-        // 1-2 days
-        if (str_contains($frequency, '1-2')) {
-            return 'full-body';
-        }
+    private function mapWorkoutToPlan($split, $workout_frequency)
+   {
+    $split = strtolower($split ?? '');
+    $workout_frequency = strtolower($workout_frequency ?? '');
 
-        // 2-3 days
-        if (str_contains($frequency, '2-3')) {
-            return str_contains($split, 'upper') ? 'upper-lower' : 'bro-split';
-        }
-
-        // 4-5 days
-        if (str_contains($frequency, '4-5')) {
-            return 'ppl';
-        }
-
+    //  نمسك الرقم بس
+    if (str_contains($workout_frequency, '1-2')) {
         return 'full-body';
     }
+    if (str_contains($workout_frequency, '3-4')) {
+        return str_contains($split, 'upper') ? 'upper-lower' : 'bro-split';
+    }
+    if (str_contains($workout_frequency, '4-5')) {
+        return 'ppl';
+    }
+    if (str_contains($workout_frequency, 'every')) {
+        return 'arnold';
+    }
+    return 'full-body';
+   }
 
     /* =========================
         LOAD PLANS
@@ -233,13 +242,49 @@ class PlanController extends Controller
         return ResponseHelper::unauthorized('User not authenticated');
     }
 
-    app(FirebaseNotificationController::class)
-        ->sendToUser($user->id, 'nutrition');
+    //  خزني في DB (ده المهم)
+    \App\Models\Notification::create([
+        'user_id' => $user->id,
+        'title' => 'LYVRA 🍽️ Meal Time',
+        'body'  => 'It’s time to fuel your body! Stay consistent with your nutrition 💪',
+        'is_read' => false
+    ]);
+
+    //  ابعتي push لو فيه token (اختياري)
+    if ($user->fcm_token) {
+        app(\App\Http\Controllers\FirebaseNotificationController::class)
+            ->sendToUser($user->id, 'nutrition');
+    }
 
     return ResponseHelper::success(null, 'Meal reminder sent');
    }
 
-   public function testNotification($type)
+   public function sendWaterReminder()
+  {
+    $user = Auth::user();
+
+    if (!$user) {
+        return ResponseHelper::unauthorized('User not authenticated');
+    }
+
+    //  تخزين في DB
+    \App\Models\Notification::create([
+        'user_id' => $user->id,
+        'title' => 'LYVRA 💧 Stay Hydrated',
+        'body'  => 'Don’t forget to drink water and keep your body fresh 💙',
+        'is_read' => false
+    ]);
+
+    //  Push Notification (اختياري)
+    if ($user->fcm_token) {
+        app(\App\Http\Controllers\FirebaseNotificationController::class)
+            ->sendToUser($user->id, 'water');
+    }
+
+    return ResponseHelper::success(null, 'Water reminder sent');
+   }
+
+   public function sendSleepReminder()
    {
     $user = Auth::user();
 
@@ -247,9 +292,20 @@ class PlanController extends Controller
         return ResponseHelper::unauthorized('User not authenticated');
     }
 
-    app(FirebaseNotificationController::class)
-        ->sendToUser($user->id, $type);
+    //  تخزين في DB
+    \App\Models\Notification::create([
+        'user_id' => $user->id,
+        'title' => 'LYVRA 😴 Sleep Time',
+        'body'  => 'Rest well today so you can come back stronger tomorrow 💪',
+        'is_read' => false
+    ]);
 
-    return ResponseHelper::success(null, "Notification sent: $type");
-   }
+    //  Push Notification (اختياري)
+    if ($user->fcm_token) {
+        app(\App\Http\Controllers\FirebaseNotificationController::class)
+            ->sendToUser($user->id, 'sleep');
+    }
+
+    return ResponseHelper::success(null, 'Sleep reminder sent');
+    }
 }

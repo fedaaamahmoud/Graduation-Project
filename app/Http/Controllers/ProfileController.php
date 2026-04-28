@@ -15,7 +15,7 @@ class ProfileController extends Controller
         $user = Auth::user();
 
         return ResponseHelper::success([
-            'fullName' => $user->fullName,
+            'fullName' => $user->full_name,
             'email'    => $user->email,
             'phone'    => $user->phone,
             'bmi'      => $user->calculateBMI()
@@ -30,7 +30,7 @@ class ProfileController extends Controller
             'fullName' => 'required|string',
             'phone'    => 'nullable|string'
         ]);
-
+        /** @var \App\Models\User $user */
         $user->update($request->only(['fullName', 'phone']));
 
         return ResponseHelper::success(null, 'Profile updated');
@@ -48,7 +48,7 @@ class ProfileController extends Controller
         if (!Hash::check($request->current_password, $user->password)) {
             return ResponseHelper::error('Wrong password', 400);
         }
-
+        /** @var \App\Models\User $user */
         $user->update([
             'password' => bcrypt($request->new_password)
         ]);
@@ -68,7 +68,7 @@ class ProfileController extends Controller
 
             return ResponseHelper::success([
                 'id'                 => $user->id,
-                'fullName'           => $user->fullName,
+                'fullName'           => $user->full_name,
                 'email'              => $user->email,
                 'phone'              => $user->phone,
                 'age'                => $user->age,
@@ -116,12 +116,12 @@ class ProfileController extends Controller
                 'gender',
                 'activity_level',
             ]);
-
+            /** @var \App\Models\User $user */
             $user->update($updateData);
 
             return ResponseHelper::success([
                 'id'             => $user->id,
-                'fullName'       => $user->fullName,
+                'fullName'       => $user->full_name,
                 'email'          => $user->email,
                 'phone'          => $user->phone,
                 'age'            => $user->age,
@@ -167,7 +167,7 @@ class ProfileController extends Controller
                     'SAME_PASSWORD'
                 );
             }
-
+            /** @var \App\Models\User $user */
             $user->update([
                 'password' => Hash::make($request->new_password)
             ]);

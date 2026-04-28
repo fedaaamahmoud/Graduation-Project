@@ -5,8 +5,8 @@ namespace App\Http\Controllers;
 use App\Services\ExerciseService;
 use Illuminate\Http\JsonResponse;
 use App\Helpers\ResponseHelper;
-use App\Events\WorkoutCompleted;
 use Illuminate\Support\Facades\Auth;
+use App\Http\Controllers\FirebaseNotificationController;
 
 class ExerciseController extends Controller
 {
@@ -69,18 +69,36 @@ class ExerciseController extends Controller
         return ResponseHelper::success($exercise);
     }
 
+    /**
+     * POST /api/complete-exercise/{id}
+     */
     public function completeExercise($id)
     {
-    $user = Auth::user();
+    try {
+        $user = Auth::user();
 
-    if (!$user) {
-        return ResponseHelper::unauthorized('User not authenticated');
+        if (!$user) {
+            return ResponseHelper::unauthorized('User not authenticated');
+        }
+
+        //  نحفظ النوتيفيكيشن في DB دايماً
+        \App\Models\Notification::create([
+            'user_id' => $user->id,
+            'title' => 'LYVRA 💪 Workout Done!',
+            'body'  => 'Great job! Keep pushing, you’re getting stronger every day 🔥',
+            'is_read' => false
+        ]);
+
+        //  نحاول نبعت push notification لو فيه token
+        if ($user->fcm_token) {
+            app(\App\Http\Controllers\FirebaseNotificationController::class)
+                ->sendToUser($user->id, 'workout');
+        }
+
+        return ResponseHelper::success(null, 'Exercise completed & notification saved');
+
+    } catch (\Exception $e) {
+        return ResponseHelper::error($e->getMessage(), 500);
     }
-
-    //  ابعتي notification مباشرة
-    app(FirebaseNotificationController::class)
-        ->sendToUser($user->id, 'workout');
-
-    return ResponseHelper::success(null, 'Exercise completed');
     }
 }

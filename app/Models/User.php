@@ -11,7 +11,7 @@ class User extends Authenticatable implements JWTSubject
     use HasFactory;
 
     protected $fillable = [
-        'fullName',              
+        'full_name',              
         'email',
         'password',
         'gender',
@@ -46,8 +46,8 @@ class User extends Authenticatable implements JWTSubject
         'is_email_verified'    => 'boolean',
         'onboarding_completed' => 'boolean',
         'profile_completed'    => 'boolean',
+        'workout_frequency' => 'string',
         'age'                  => 'integer',
-        'workout_frequency'    => 'integer',
         'meals_per_day'        => 'integer',
         'water_intake'         => 'integer',
     ];

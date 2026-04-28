@@ -10,60 +10,79 @@ use Tymon\JWTAuth\Facades\JWTAuth;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
 use App\Helpers\ResponseHelper;
+use App\Models\Notification;
 
 class AuthController extends Controller
 {
     // ================= Register =================
     public function register(Request $request)
-    {
-        try {
-            $request->validate([
-                'email'     => 'required|email|unique:users,email',
-                'password'  => 'required|min:6',
-                'fullName'  => 'required|string|max:255',
-                'gender'    => 'nullable|string|in:male,female,other',
-                'age'       => 'nullable|integer|min:10|max:100',
-            ]);
+   {
+    try {
+        $request->validate([
+            'email'     => 'required|email|unique:users,email',
+            'password'  => 'required|min:6',
+            'fullName'  => 'required|string|max:255',
+            'gender'    => 'nullable|string|in:male,female,other',
+            'age'       => 'nullable|integer|min:10|max:100',
+        ]);
 
-            $fullName = trim($request->fullName ?? $request->fullName ?? 'Unnamed User');
+        $fullName = trim($request->fullName ?? 'Unnamed User');
 
-            $userData = [
-                'email'     => $request->email,
-                'password'  => Hash::make($request->password),
-                'fullName'  => $fullName,
-            ];
+        $userData = [
+            'email'     => $request->email,
+            'password'  => Hash::make($request->password),
+            'full_name'  => $fullName,
+        ];
 
-            if ($request->filled('gender')) {
-                $userData['gender'] = $request->gender;
-            }
-
-            if ($request->filled('age')) {
-                $userData['age'] = $request->age;
-            }
-
-            $user = User::create($userData);
-
-            return ResponseHelper::created([
-                'id'       => $user->id,
-                'fullName' => $user->fullName,
-                'email'    => $user->email,
-                'gender'   => $user->gender ?? null,
-                'age'      => $user->age ?? null,
-            ], 'User created successfully');
-
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            return ResponseHelper::validationError($e->errors());
-
-        } catch (\Exception $e) {
-            Log::error('Register Error: ' . $e->getMessage());
-
-            return ResponseHelper::error(
-                'An error occurred while creating the user',
-                500,
-                config('app.debug') ? $e->getMessage() : null
-            );
+        if ($request->filled('gender')) {
+            $userData['gender'] = $request->gender;
         }
+
+        if ($request->filled('age')) {
+            $userData['age'] = $request->age;
+        }
+
+        $user = User::create($userData);
+
+        //  أهم إضافة (Notification)
+        Notification::create([
+            'user_id' => $user->id,
+            'title'   => 'Welcome to LYVRA 🚀 ',
+            'body'    => 'You’re now part of LYVRA! Let’s crush your goals together 💪🔥',
+            'is_read' => false
+        ]);
+
+        //  optional push notification لو فيه token
+        if ($user->fcm_token) {
+            app(FirebaseNotificationController::class)
+                ->sendCustomNotification(
+                    $user->id,
+                    'Welcome ',
+                    'Welcome to the app! Let’s start your fitness journey '
+                );
+        }
+
+        return ResponseHelper::created([
+            'id'       => $user->id,
+            'fullName' => $user->full_name,
+            'email'    => $user->email,
+            'gender'   => $user->gender ?? null,
+            'age'      => $user->age ?? null,
+        ], 'User created successfully');
+
+    } catch (\Illuminate\Validation\ValidationException $e) {
+        return ResponseHelper::validationError($e->errors());
+
+    } catch (\Exception $e) {
+        Log::error('Register Error: ' . $e->getMessage());
+
+        return ResponseHelper::error(
+            'An error occurred while creating the user',
+            500,
+            config('app.debug') ? $e->getMessage() : null
+        );
     }
+   }
 
     // ================= Login =================
     public function login(Request $request)
@@ -86,7 +105,7 @@ class AuthController extends Controller
         'refreshToken' => JWTAuth::fromUser($user),
         'user'         => [
             'id'       => $user->id,
-            'fullName' => $user->fullName,
+            'fullName' => $user->full_name,
             'email'    => $user->email,
             'gender'   => $user->gender ?? null,
             'age'      => $user->age ?? null,

@@ -78,87 +78,87 @@ class OnboardingController extends Controller
     // ================= Fitness Onboarding =================
     public function fitness(Request $request)
     {
-        try {
-            $user = Auth::user();
+    try {
+        $user = Auth::user();
 
-            if (!$user) {
-                return ResponseHelper::unauthorized('User not authenticated');
-            }
+        if (!$user) {
+            return ResponseHelper::unauthorized('User not authenticated');
+        }
 
-            $validated = $request->validate([
-                'goal' => [
-                    'required',
-                    'string',
-                    \Illuminate\Validation\Rule::in([
-                        'Lose Weight',
-                        'Build Muscle',
-                        'Keep Fit',
-                    ]),
-                ],
-                'focus_area' => 'required|string|max:100',
+        $validated = $request->validate([
+            'goal' => [
+                'required',
+                'string',
+                \Illuminate\Validation\Rule::in([
+                    'Lose Weight',
+                    'Build Muscle',
+                    'Keep Fit',
+                ]),
+            ],
+            'focus_area' => 'required|string|max:100',
 
-                'activity_level' => [
-                    'required',
-                    'string',
-                    \Illuminate\Validation\Rule::in([
-                        'sedentary',
-                        'slightly active',
-                        'moderately active',
-                        'very active',
-                    ]),
-                ],
+            'activity_level' => [
+                'required',
+                'string',
+                \Illuminate\Validation\Rule::in([
+                    'sedentary',
+                    'slightly active',
+                    'moderately active',
+                    'very active',
+                ]),
+            ],
 
-                'num_day_workout' => [
-                    'required',
-                    'string',
-                    \Illuminate\Validation\Rule::in([
-                        '1-2 Times a week',
-                        '3-4 Times a week',
-                        '4-5 Times a week',
-                        'Every day',
-                    ]),
-                ],
+            'num_day_workout' => [
+                'required',
+                'string',
+                \Illuminate\Validation\Rule::in([
+                    '1-2 Times a week',
+                    '3-4 Times a week',
+                    '4-5 Times a week',
+                    'Every day',
+                ]),
+            ],
 
-                'injuries' => 'nullable|string|max:500',
+            'injuries' => 'nullable|string|max:500',
 
-                'body_shape' => [
-                    'required',
-                    'string',
-                    \Illuminate\Validation\Rule::in([
-                        'muscular',
-                        'medium',
-                        'flobby',
-                        'skinny',
-                    ]),
-                ],
-            ]);
-
-            /** @var \App\Models\User $user */
-            $user->update([
-            ...$validated,
+            'body_shape' => [
+                'required',
+                'string',
+                \Illuminate\Validation\Rule::in([
+                    'muscular',
+                    'medium',
+                    'flobby',
+                    'skinny',
+                ]),
+            ],
+        ]);
+        /** @var \App\Models\User $user */
+        $user->update([
+            'goal' => $validated['goal'],
+            'focus_area' => $validated['focus_area'],
+            'activity_level' => $validated['activity_level'],
             'workout_frequency' => $validated['num_day_workout'],
+            'injuries' => $validated['injuries'] ?? null,
+            'body_shape' => $validated['body_shape'],
         ]);
 
-            Log::info('Onboarding Fitness completed', [
-                'user_id'    => $user->id,
-                'body_shape' => $validated['body_shape']
-            ]);
+        $user = $user->fresh();
 
-            return ResponseHelper::success(null, 'Fitness onboarding completed successfully');
+        return ResponseHelper::success(null, 'Fitness onboarding completed successfully');
 
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            return ResponseHelper::validationError($e->errors(), 'Validation failed');
+    } catch (\Illuminate\Validation\ValidationException $e) {
+        return ResponseHelper::validationError($e->errors(), 'Validation failed');
 
-        } catch (\Exception $e) {
-            Log::error('Fitness Onboarding Error: ' . $e->getMessage());
+    } catch (\Exception $e) {
+        Log::error('Fitness Onboarding Error: ' . $e->getMessage());
 
-            return ResponseHelper::error(
-                'An error occurred during fitness onboarding',
-                500,
-                config('app.debug') ? $e->getMessage() : null
-            );
-        }
+        return ResponseHelper::error(
+            'An error occurred during fitness onboarding',
+            500,
+            config('app.debug') ? $e->getMessage() : null
+        );
     }
+   }
 
     // ================= Nutrition Onboarding =================
     public function nutrition(Request $request)

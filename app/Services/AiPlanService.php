@@ -17,7 +17,7 @@ class AiPlanService
     public function generatePlan(User $user): array
     {
         return $this->post('/generate-plan', $this->buildPayload($user)); 
-}
+    }
 
     /* =========================
         CORE REQUEST
@@ -55,16 +55,10 @@ class AiPlanService
         'weight' => (float) ($user->weight ?? 70),
         'height' => (float) ($user->height ?? 170),
         'age' => (int) ($user->age ?? 25),
-
         'goal' => $this->normalizeGoal($user->goal ?? 'Keep Fit'),
         'gender' => $user->gender ?? 'male',
-
-        'num_day_workout' => is_string($user->workout_frequency)
-        ? $user->workout_frequency
-        :'3-4 Times a week',
-
+        'num_day_workout' => (string) $user->workout_frequency,
         'activity_level' => $user->activity_level ?? 'Moderately active',
-
         'fav_food' => $user->eating_pattern ?? 'protein',
         'snacks' => $user->snacks ?? false,
     ];

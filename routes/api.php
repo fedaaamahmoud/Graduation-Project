@@ -8,6 +8,9 @@ use App\Http\Controllers\PlanController;
 use App\Http\Controllers\ChatBotController;
 use App\Http\Controllers\ExerciseController;
 use App\Http\Controllers\FirebaseNotificationController;
+use App\Http\Controllers\NotificationController;
+
+
 
 /*
 |--------------------------------------------------------------------------
@@ -25,6 +28,7 @@ Route::post('/logout', [AuthController::class, 'logout']);
 Route::post('/chatbot', [ChatBotController::class, 'chat']);
 Route::post('/send-notification', [FirebaseNotificationController::class, 'send']);
 Route::get('/notify-user/{id}', [FirebaseNotificationController::class, 'sendToUser']);
+
 
 
 // ================= Exercise/Workout Plans =================
@@ -62,7 +66,9 @@ Route::middleware('auth:api')->group(function () {
     Route::get('/nutrition-plan', [PlanController::class, 'nutritionPlan']);
     Route::get('/my-plan', [PlanController::class, 'myPlan']);
     Route::post('/meal-reminder', [PlanController::class, 'sendMealReminder']);
-    Route::get('/test-notification/{type}', [PlanController::class, 'testNotification']);
+    Route::post('/water-reminder', [PlanController::class, 'sendWaterReminder']);
+    Route::post('/sleep-reminder', [PlanController::class, 'sendSleepReminder']);
+    Route::get('/notifications', [FirebaseNotificationController::class, 'getNotifications']);
 });
 
 });
