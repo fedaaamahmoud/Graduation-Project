@@ -23,17 +23,13 @@ class PlanController extends Controller
         if (!$user) {
             return ResponseHelper::unauthorized('User not authenticated');
         }
-
         if (!$user->workout_frequency || !$user->goal || !$user->activity_level) {
             return ResponseHelper::error('Please complete onboarding first');
         }
-
         // Generate from AI
         $planData = $aiService->generatePlan($user);
-
         // امسحي القديم
         UserPlan::where('user_id', $user->id)->delete();
-
         // خزني الجديد ( من AI مباشرة)
         $plan = UserPlan::create([
             'user_id' => $user->id,
@@ -45,12 +41,10 @@ class PlanController extends Controller
             'coach_motivation' => $planData['coach_motivation'] ?? '',
             'full_response' => $planData,
         ]);
-
        /** @var \App\Models\User $user */
         $user->update([
             'generated_plan' => json_encode($planData)
         ]);
-
         // Notification
         app(\App\Http\Controllers\FirebaseNotificationController::class)
             ->sendCustomNotification(
@@ -58,7 +52,6 @@ class PlanController extends Controller
                 'LYVRA Coach 💬',
                 $planData['coach_motivation'] ?? 'Stay consistent 💪'
             );
-
         //  رجّعي نفس كلام الـ AI للفلاتر
         return ResponseHelper::created([
             'workout' => [

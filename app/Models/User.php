@@ -34,6 +34,7 @@ class User extends Authenticatable implements JWTSubject
         'otp',
         'otp_expires_at',
         'fcm_token',
+        'profile_image',
     ];
 
     protected $hidden = [

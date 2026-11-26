@@ -28,7 +28,7 @@ class Kernel extends ConsoleKernel
                 app(FirebaseNotificationController::class)
                     ->sendToUser($user->id, 'water');
             }
-        })->hourly();
+        })->hourly()->timezone('Africa/Cairo');
 
         /* =========================
            MEAL - 9 AM
@@ -49,7 +49,7 @@ class Kernel extends ConsoleKernel
                         ->sendToUser($user->id, 'nutrition');
                 }
             }
-        })->dailyAt('09:00');
+        })->dailyAt('09:00')->timezone('Africa/Cairo');
 
         /* =========================
            SLEEP - 11 PM
@@ -70,7 +70,7 @@ class Kernel extends ConsoleKernel
                         ->sendToUser($user->id, 'sleep');
                 }
             }
-        })->dailyAt('23:00');
+        })->dailyAt('23:00')->timezone('Africa/Cairo');;
     }
 
     protected function commands()

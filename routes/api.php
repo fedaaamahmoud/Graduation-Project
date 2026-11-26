@@ -8,8 +8,6 @@ use App\Http\Controllers\PlanController;
 use App\Http\Controllers\ChatBotController;
 use App\Http\Controllers\ExerciseController;
 use App\Http\Controllers\FirebaseNotificationController;
-use App\Http\Controllers\NotificationController;
-
 
 
 /*
@@ -43,7 +41,6 @@ Route::post('/complete-exercise/{id}', [ExerciseController::class, 'completeExer
 | Protected Routes (JWT)
 |--------------------------------------------------------------------------
 */
-
 Route::middleware('auth:api')->group(function () {
 
     // ================= Profile =================
@@ -70,6 +67,5 @@ Route::middleware('auth:api')->group(function () {
     Route::post('/sleep-reminder', [PlanController::class, 'sendSleepReminder']);
     Route::get('/notifications', [FirebaseNotificationController::class, 'getNotifications']);
 });
-
 });
 

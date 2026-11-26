@@ -81,15 +81,21 @@ class ExerciseController extends Controller
             return ResponseHelper::unauthorized('User not authenticated');
         }
 
-        //  نحفظ النوتيفيكيشن في DB دايماً
-        \App\Models\Notification::create([
-            'user_id' => $user->id,
-            'title' => 'LYVRA 💪 Workout Done!',
-            'body'  => 'Great job! Keep pushing, you’re getting stronger every day 🔥',
-            'is_read' => false
-        ]);
+        //  check لو فيه نوتيفيكيشن اتبعت قريب (مثلاً آخر دقيقة)
+        $exists = \App\Models\Notification::where('user_id', $user->id)
+            ->where('title', 'LYVRA 💪 Workout Done!')
+            ->where('created_at', '>=', now()->subMinute())
+            ->exists();
 
-        //  نحاول نبعت push notification لو فيه token
+        if (!$exists) {
+            \App\Models\Notification::create([
+                'user_id' => $user->id,
+                'title' => 'LYVRA 💪 Workout Done!',
+                'body'  => 'Great job! Keep pushing, you’re getting stronger every day 🔥',
+                'is_read' => false
+            ]);
+        }
+
         if ($user->fcm_token) {
             app(\App\Http\Controllers\FirebaseNotificationController::class)
                 ->sendToUser($user->id, 'workout');
@@ -100,5 +106,6 @@ class ExerciseController extends Controller
     } catch (\Exception $e) {
         return ResponseHelper::error($e->getMessage(), 500);
     }
-    }
+   }
+    
 }

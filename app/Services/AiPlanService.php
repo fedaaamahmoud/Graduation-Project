@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Log;
 
 class AiPlanService
 {
-    private const BASE_URL = 'https://lyvramodel-production.up.railway.app';
+    private const BASE_URL = 'https://lyvra-model-production.up.railway.app';
     private const TIMEOUT = 15;
 
     /* =========================
@@ -18,7 +18,6 @@ class AiPlanService
     {
         return $this->post('/generate-plan', $this->buildPayload($user)); 
     }
-
     /* =========================
         CORE REQUEST
     ========================= */
@@ -28,20 +27,16 @@ class AiPlanService
         'url' => self::BASE_URL . $endpoint,
         'payload' => $payload
     ]);
-
     $response = Http::timeout(self::TIMEOUT)
         ->retry(2, 100)
         ->post(self::BASE_URL . $endpoint, $payload);
-
     if (!$response->successful()) {
         Log::error('AI Error', [
             'status' => $response->status(),
             'body' => $response->body(),
         ]);
-
         throw new \Exception('AI service failed');
     }
-
     $data = $response->json();
     return $data['data'] ?? $data;
     }

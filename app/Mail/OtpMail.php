@@ -30,7 +30,7 @@ class OtpMail extends Mailable
     public function content(): Content
     {
         return new Content(
-            view: 'emails.otp',  // بس كده من غير .blade.php
+            view: 'emails.otp',  
         );
     }
 }
