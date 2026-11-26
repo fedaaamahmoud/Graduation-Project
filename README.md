@@ -1,59 +1,132 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# LYVRA – Healthy Life Coach 🥗💪
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**An AI-Powered Healthy Lifestyle & Wellness Application**
 
-## About Laravel
+LYVRA is a smart health and fitness application designed to help users build healthier lifestyles through personalized nutrition plans, workout programs, and intelligent health recommendations.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+The application combines nutrition and fitness management with AI-powered plan generation to provide users with a more personalized and engaging wellness experience.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+---
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## 🎯 Project Overview
 
-## Learning Laravel
+LYVRA aims to make healthy living easier by providing users with personalized tools to manage their nutrition, physical activity, and daily wellness routines.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+Through AI integration, the application generates customized nutrition and workout plans based on user information and preferences, helping users make better lifestyle decisions.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## ✨ Key Features
 
-## Laravel Sponsors
+### 🔐 Authentication & Security
+- User Registration and Secure Login.
+- JWT-Based Authentication.
+- OTP Verification.
+- Password Reset and Account Recovery.
+- Secure Logout and Token Management.
+- Request Validation and Password Hashing.
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+### 👤 User Management
+- Create and Manage User Profiles.
+- Retrieve and Update Personal Information.
+- Account Management.
 
-### Premium Partners
+### 🥗 Nutrition Management
+- AI-Powered Nutrition Plan Generation.
+- Meal Management.
+- Personalized Dietary Recommendations.
+- Nutrition Plan Retrieval and Updates.
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+### 🏋️ Workout Management
+- Generate Personalized Workout Plans.
+- Retrieve and Manage Workout Programs.
+- Update and Delete Workout Plans.
 
-## Contributing
+### 🔔 Notification System
+- Create and Manage Reminders.
+- Firebase Cloud Messaging (FCM) Integration.
+- Push Notifications to Keep Users Updated.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### 🤖 AI Integration
+- Integration with an External AI Model API.
+- Generate Personalized Nutrition and Workout Plans.
+- Communicate with the AI service through HTTP requests.
 
-## Code of Conduct
+---
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## 🛠️ Technologies & Tools
 
-## Security Vulnerabilities
+| Technology | Usage |
+|---|---|
+| Laravel 12 | Backend Development |
+| PHP | Server-Side Programming |
+| MySQL | Database Management |
+| Flutter | Mobile Application Frontend |
+| JWT | Authentication & Authorization |
+| Firebase FCM | Push Notifications |
+| RESTful APIs | Client-Server Communication |
+| AI Model API | Personalized Plan Generation |
+| Postman | API Testing |
+| Git & GitHub | Version Control |
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+---
 
-## License
+## 🏗️ System Architecture
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+LYVRA follows a client-server architecture:
+
+- **Frontend:** Flutter mobile application.
+- **Backend:** Laravel RESTful API responsible for business logic, authentication, data management, and communication with external services.
+- **Database:** MySQL for storing and managing application data.
+- **AI Service:** External AI model API for generating personalized health and fitness plans.
+- **Notifications:** Firebase Cloud Messaging for delivering push notifications.
+
+---
+
+## 👩‍💻 My Role – Backend Developer
+
+As a Backend Developer in the graduation project team, I was responsible for developing and maintaining the backend services using Laravel.
+
+My contributions included:
+
+- Designing and implementing RESTful APIs.
+- Developing authentication and authorization using JWT.
+- Implementing OTP verification and password recovery.
+- Building user, nutrition, workout, and notification modules.
+- Integrating the external AI model API for personalized plan generation.
+- Integrating Firebase Cloud Messaging for push notifications.
+- Managing database operations using MySQL.
+- Testing and debugging API endpoints using Postman.
+- Ensuring secure communication between the Flutter frontend and Laravel backend.
+
+---
+
+## 🔄 Application Workflow
+
+1. Users register and create their accounts.
+2. Users securely log in to access their profiles.
+3. Users provide the information needed for personalized health plans.
+4. The backend communicates with the AI service to generate customized plans.
+5. Generated plans are managed and retrieved through RESTful APIs.
+6. Users manage their nutrition, workouts, and daily reminders.
+7. Firebase Cloud Messaging delivers relevant notifications.
+
+---
+
+## 📌 Project Information
+
+**Project Name:** LYVRA – Healthy Life Coach
+
+**Project Type:** Graduation Project
+
+**Development Role:** Backend Developer
+
+**Backend Framework:** Laravel 12
+
+**Database:** MySQL
+
+**Frontend Framework:** Flutter
+
+**API Architecture:** RESTful APIs
+
+---
+
+*LYVRA – Your Journey Towards a Healthier Lifestyle Starts Here.*
